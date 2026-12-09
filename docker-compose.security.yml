@@ -1,0 +1,135 @@
+services:
+  zookeeper:
+    ports: []
+    volumes:
+      - ./security:/etc/kafka/secrets:ro
+    environment:
+      KAFKA_OPTS: "-Djava.security.auth.login.config=/etc/kafka/secrets/jaas.conf"
+      ZOOKEEPER_AUTH_PROVIDER_SASL: org.apache.zookeeper.server.auth.SASLAuthenticationProvider
+
+  kafka:
+    ports:
+      - "127.0.0.1:9093:9093"
+    volumes:
+      - ./security:/etc/kafka/secrets:ro
+    environment:
+      KAFKA_LISTENERS: SASL_SSL://0.0.0.0:9093,INTERNAL://0.0.0.0:29093
+      KAFKA_ADVERTISED_LISTENERS: SASL_SSL://localhost:9093,INTERNAL://kafka:29093
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: SASL_SSL:SASL_SSL,INTERNAL:SASL_SSL
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_SASL_ENABLED_MECHANISMS: PLAIN
+      KAFKA_SASL_MECHANISM_INTER_BROKER_PROTOCOL: PLAIN
+      KAFKA_OPTS: "-Djava.security.auth.login.config=/etc/kafka/secrets/jaas.conf"
+      KAFKA_LISTENER_NAME_SASL_SSL_PLAIN_SASL_JAAS_CONFIG: 'org.apache.kafka.common.security.plain.PlainLoginModule required username="admin" password="${KAFKA_ADMIN_PASSWORD}" user_admin="${KAFKA_ADMIN_PASSWORD}" user_sr="${SCHEMA_REGISTRY_PASSWORD}" user_connect="${CONNECT_PASSWORD}" user_ksql="${KSQL_PASSWORD}" user_ui="${KAFKA_UI_PASSWORD}" user_exporter="${KAFKA_EXPORTER_PASSWORD}";'
+      KAFKA_LISTENER_NAME_INTERNAL_PLAIN_SASL_JAAS_CONFIG: 'org.apache.kafka.common.security.plain.PlainLoginModule required username="admin" password="${KAFKA_ADMIN_PASSWORD}" user_admin="${KAFKA_ADMIN_PASSWORD}" user_sr="${SCHEMA_REGISTRY_PASSWORD}" user_connect="${CONNECT_PASSWORD}" user_ksql="${KSQL_PASSWORD}" user_ui="${KAFKA_UI_PASSWORD}" user_exporter="${KAFKA_EXPORTER_PASSWORD}";'
+      KAFKA_SSL_KEYSTORE_FILENAME: kafka.keystore.p12
+      KAFKA_SSL_KEYSTORE_CREDENTIALS: keystore_creds
+      KAFKA_SSL_KEY_CREDENTIALS: key_creds
+      KAFKA_SSL_TRUSTSTORE_LOCATION: /etc/kafka/secrets/kafka.truststore.p12
+      KAFKA_SSL_TRUSTSTORE_PASSWORD: ${KAFKA_TRUSTSTORE_PASSWORD}
+      KAFKA_SSL_KEYSTORE_TYPE: PKCS12
+      KAFKA_SSL_TRUSTSTORE_TYPE: PKCS12
+      KAFKA_SSL_CLIENT_AUTH: none
+      KAFKA_CONFLUENT_METRICS_REPORTER_BOOTSTRAP_SERVERS: kafka:29093
+      KAFKA_CONFLUENT_METRICS_REPORTER_SECURITY_PROTOCOL: SASL_SSL
+      KAFKA_CONFLUENT_METRICS_REPORTER_SASL_MECHANISM: PLAIN
+      KAFKA_CONFLUENT_METRICS_REPORTER_SASL_JAAS_CONFIG: 'org.apache.kafka.common.security.plain.PlainLoginModule required username="admin" password="${KAFKA_ADMIN_PASSWORD}";'
+      KAFKA_CONFLUENT_METRICS_REPORTER_SSL_TRUSTSTORE_LOCATION: /etc/kafka/secrets/kafka.truststore.p12
+      KAFKA_CONFLUENT_METRICS_REPORTER_SSL_TRUSTSTORE_PASSWORD: ${KAFKA_TRUSTSTORE_PASSWORD}
+      KAFKA_CONFLUENT_METRICS_REPORTER_SSL_TRUSTSTORE_TYPE: PKCS12
+    healthcheck:
+      test: ["CMD-SHELL", "kafka-topics --bootstrap-server localhost:9093 --command-config /etc/kafka/secrets/admin.properties --list >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 10s
+      retries: 20
+
+  schema-registry:
+    ports:
+      - "127.0.0.1:8081:8081"
+    volumes:
+      - ./security:/etc/kafka/secrets:ro
+    environment:
+      SCHEMA_REGISTRY_KAFKASTORE_BOOTSTRAP_SERVERS: SASL_SSL://kafka:29093
+      SCHEMA_REGISTRY_KAFKASTORE_SECURITY_PROTOCOL: SASL_SSL
+      SCHEMA_REGISTRY_KAFKASTORE_SASL_MECHANISM: PLAIN
+      SCHEMA_REGISTRY_KAFKASTORE_SASL_JAAS_CONFIG: 'org.apache.kafka.common.security.plain.PlainLoginModule required username="sr" password="${SCHEMA_REGISTRY_PASSWORD}";'
+      SCHEMA_REGISTRY_KAFKASTORE_SSL_TRUSTSTORE_LOCATION: /etc/kafka/secrets/kafka.truststore.p12
+      SCHEMA_REGISTRY_KAFKASTORE_SSL_TRUSTSTORE_PASSWORD: ${KAFKA_TRUSTSTORE_PASSWORD}
+      SCHEMA_REGISTRY_KAFKASTORE_SSL_TRUSTSTORE_TYPE: PKCS12
+
+  kafka-connect:
+    ports:
+      - "127.0.0.1:8083:8083"
+    volumes:
+      - ./security:/etc/kafka/secrets:ro
+    environment:
+      CONNECT_BOOTSTRAP_SERVERS: kafka:29093
+      CONNECT_SECURITY_PROTOCOL: SASL_SSL
+      CONNECT_SASL_MECHANISM: PLAIN
+      CONNECT_SASL_JAAS_CONFIG: 'org.apache.kafka.common.security.plain.PlainLoginModule required username="connect" password="${CONNECT_PASSWORD}";'
+      CONNECT_SSL_TRUSTSTORE_LOCATION: /etc/kafka/secrets/kafka.truststore.p12
+      CONNECT_SSL_TRUSTSTORE_PASSWORD: ${KAFKA_TRUSTSTORE_PASSWORD}
+      CONNECT_SSL_TRUSTSTORE_TYPE: PKCS12
+      CONNECT_PRODUCER_SECURITY_PROTOCOL: SASL_SSL
+      CONNECT_PRODUCER_SASL_MECHANISM: PLAIN
+      CONNECT_PRODUCER_SASL_JAAS_CONFIG: 'org.apache.kafka.common.security.plain.PlainLoginModule required username="connect" password="${CONNECT_PASSWORD}";'
+      CONNECT_PRODUCER_SSL_TRUSTSTORE_LOCATION: /etc/kafka/secrets/kafka.truststore.p12
+      CONNECT_PRODUCER_SSL_TRUSTSTORE_PASSWORD: ${KAFKA_TRUSTSTORE_PASSWORD}
+      CONNECT_PRODUCER_SSL_TRUSTSTORE_TYPE: PKCS12
+      CONNECT_CONSUMER_SECURITY_PROTOCOL: SASL_SSL
+      CONNECT_CONSUMER_SASL_MECHANISM: PLAIN
+      CONNECT_CONSUMER_SASL_JAAS_CONFIG: 'org.apache.kafka.common.security.plain.PlainLoginModule required username="connect" password="${CONNECT_PASSWORD}";'
+      CONNECT_CONSUMER_SSL_TRUSTSTORE_LOCATION: /etc/kafka/secrets/kafka.truststore.p12
+      CONNECT_CONSUMER_SSL_TRUSTSTORE_PASSWORD: ${KAFKA_TRUSTSTORE_PASSWORD}
+      CONNECT_CONSUMER_SSL_TRUSTSTORE_TYPE: PKCS12
+
+  ksqldb-server:
+    ports:
+      - "127.0.0.1:8088:8088"
+    volumes:
+      - ./security:/etc/kafka/secrets:ro
+    environment:
+      KSQL_BOOTSTRAP_SERVERS: kafka:29093
+      KSQL_SECURITY_PROTOCOL: SASL_SSL
+      KSQL_SASL_MECHANISM: PLAIN
+      KSQL_SASL_JAAS_CONFIG: 'org.apache.kafka.common.security.plain.PlainLoginModule required username="ksql" password="${KSQL_PASSWORD}";'
+      KSQL_SSL_TRUSTSTORE_LOCATION: /etc/kafka/secrets/kafka.truststore.p12
+      KSQL_SSL_TRUSTSTORE_PASSWORD: ${KAFKA_TRUSTSTORE_PASSWORD}
+      KSQL_SSL_TRUSTSTORE_TYPE: PKCS12
+      KSQL_KSQL_STREAMS_SECURITY_PROTOCOL: SASL_SSL
+      KSQL_KSQL_STREAMS_SASL_MECHANISM: PLAIN
+      KSQL_KSQL_STREAMS_SASL_JAAS_CONFIG: 'org.apache.kafka.common.security.plain.PlainLoginModule required username="ksql" password="${KSQL_PASSWORD}";'
+      KSQL_KSQL_STREAMS_SSL_TRUSTSTORE_LOCATION: /etc/kafka/secrets/kafka.truststore.p12
+      KSQL_KSQL_STREAMS_SSL_TRUSTSTORE_PASSWORD: ${KAFKA_TRUSTSTORE_PASSWORD}
+      KSQL_KSQL_STREAMS_SSL_TRUSTSTORE_TYPE: PKCS12
+
+  kafka-ui:
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ./security:/etc/kafka/secrets:ro
+    environment:
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:29093
+      KAFKA_CLUSTERS_0_PROPERTIES_SECURITY_PROTOCOL: SASL_SSL
+      KAFKA_CLUSTERS_0_PROPERTIES_SASL_MECHANISM: PLAIN
+      KAFKA_CLUSTERS_0_PROPERTIES_SASL_JAAS_CONFIG: 'org.apache.kafka.common.security.plain.PlainLoginModule required username="ui" password="${KAFKA_UI_PASSWORD}";'
+      KAFKA_CLUSTERS_0_PROPERTIES_SSL_TRUSTSTORE_LOCATION: /etc/kafka/secrets/kafka.truststore.p12
+      KAFKA_CLUSTERS_0_PROPERTIES_SSL_TRUSTSTORE_PASSWORD: ${KAFKA_TRUSTSTORE_PASSWORD}
+      KAFKA_CLUSTERS_0_PROPERTIES_SSL_TRUSTSTORE_TYPE: PKCS12
+      KAFKA_CLUSTERS_0_ZOOKEEPER: null
+
+  kafka-exporter:
+    ports:
+      - "127.0.0.1:9308:9308"
+    volumes:
+      - ./security:/etc/kafka/secrets:ro
+    command:
+      - --kafka.server=kafka:29093
+      - --sasl.enabled
+      - --sasl.username=exporter
+      - --sasl.password=${KAFKA_EXPORTER_PASSWORD}
+      - --sasl.mechanism=plain
+      - --tls.enabled
+      - --tls.ca-file=/etc/kafka/secrets/kafka.crt
+      - --tls.server-name=kafka
+

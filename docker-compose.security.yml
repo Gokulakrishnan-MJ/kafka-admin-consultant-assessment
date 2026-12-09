@@ -8,7 +8,7 @@ services:
       ZOOKEEPER_AUTH_PROVIDER_SASL: org.apache.zookeeper.server.auth.SASLAuthenticationProvider
 
   kafka:
-    ports:
+    ports: !override
       - "127.0.0.1:9093:9093"
     volumes:
       - ./security:/etc/kafka/secrets:ro
@@ -117,6 +117,10 @@ services:
       KAFKA_CLUSTERS_0_PROPERTIES_SSL_TRUSTSTORE_PASSWORD: ${KAFKA_TRUSTSTORE_PASSWORD}
       KAFKA_CLUSTERS_0_PROPERTIES_SSL_TRUSTSTORE_TYPE: PKCS12
       KAFKA_CLUSTERS_0_ZOOKEEPER: null
+
+  prometheus:
+    ports: !override
+      - "127.0.0.1:9090:9090"
 
   kafka-exporter:
     ports:

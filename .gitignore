@@ -3,4 +3,11 @@ security/*.p12
 security/*_creds
 security/admin.properties
 security/jaas.conf
-
+security/*.key
+security/*.csr
+security/*.ext
+security/*.srl
+security/*.pem
+security/ca.crt
+security/.setup-*/
+/CWindowssystem32cmd.exe.txt

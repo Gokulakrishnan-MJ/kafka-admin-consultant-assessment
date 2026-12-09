@@ -1,0 +1,6 @@
+.env
+security/*.p12
+security/*_creds
+security/admin.properties
+security/jaas.conf
+
